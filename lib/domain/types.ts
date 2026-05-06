@@ -71,7 +71,7 @@ export interface MatchMetric {
   decelerationsCount: number;
   explosiveActionsCount: number;
   minutesPlayed?: number | null;
-  rawTags?: Record<string, string | number | null>;
+  rawTags?: Record<string, string | number | string[] | null>;
 }
 
 export interface BenchmarkSet {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { StatCard } from "@/components/stat-card";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 const pillars = [
   {
@@ -21,6 +22,8 @@ const pillars = [
 ];
 
 export default function HomePage() {
+  const clubPromise = getClubSummary();
+
   return (
     <AppShell title="Performance Hub V2" eyebrow="Pilot Architecture">
       <section className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
@@ -84,6 +87,74 @@ export default function HomePage() {
           />
         ))}
       </section>
+
+      <section className="mt-6 rounded-3xl border border-line bg-panel/80 p-6">
+        <p className="font-mono text-xs uppercase tracking-[0.28em] text-mint/70">
+          Supabase Status
+        </p>
+        <ClubConnectionCard clubPromise={clubPromise} />
+      </section>
     </AppShell>
+  );
+}
+
+async function getClubSummary() {
+  try {
+    const supabase = getSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("clubs")
+      .select("id, name, slug, timezone")
+      .order("created_at", { ascending: true })
+      .limit(5);
+
+    if (error) {
+      return {
+        ok: false as const,
+        message: error.message,
+        clubs: []
+      };
+    }
+
+    return {
+      ok: true as const,
+      message: `Connected successfully. ${data.length} club record(s) found.`,
+      clubs: data
+    };
+  } catch (error) {
+    return {
+      ok: false as const,
+      message: error instanceof Error ? error.message : "Unknown connection error.",
+      clubs: []
+    };
+  }
+}
+
+async function ClubConnectionCard({
+  clubPromise
+}: {
+  clubPromise: ReturnType<typeof getClubSummary>;
+}) {
+  const result = await clubPromise;
+
+  return (
+    <div className="mt-4 rounded-2xl border border-line bg-ink/40 p-4">
+      <p className={`text-sm ${result.ok ? "text-mint" : "text-coral"}`}>{result.message}</p>
+      {result.clubs.length > 0 ? (
+        <div className="mt-4 space-y-3">
+          {result.clubs.map((club) => (
+            <div
+              key={club.id}
+              className="rounded-2xl border border-line bg-panelAlt/70 px-4 py-3"
+            >
+              <p className="font-medium text-white">{club.name}</p>
+              <p className="mt-1 font-mono text-xs uppercase tracking-[0.2em] text-white/45">
+                {club.slug}
+              </p>
+              <p className="mt-2 text-sm text-white/65">{club.timezone}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
